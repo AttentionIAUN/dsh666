@@ -17,3 +17,15 @@ htmlcov/
 .idea/
 .DS_Store
 Thumbs.db
+
+# 本地临时产物（工具/浏览器自动化留下，不入库）
+dream/
+_tmp/
+_tmp2/
+_kbdev/
+.kb-selftest-*/
+
+# 知识库产物：索引和大体积依赖不入库
+kb/kb.sqlite
+kb/vendor/
+kb/_selftest_*

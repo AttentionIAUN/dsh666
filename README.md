@@ -63,6 +63,32 @@ python bilinote.py BV1xxx --cookie env:BILI_SESSDATA
 
 已知限制：启发式标题偶尔会挑到 `能否`、`地方` 这类词，句子断点对无标点的口语字幕也不完美。想要更好的摘要，可以在这里接一个 LLM 重写步骤。
 
+## local-kb —— 把一堆文档变成可检索的本地知识库
+
+`kb/build_kb.py` 把 PDF / Word / Excel 抽成文本、建成 SQLite FTS5 索引，之后中英文
+关键词都能查，结果带「文件名 + 页码」。不联网、不起服务、不用向量模型。
+
+```bash
+python kb/build_kb.py selftest                        # 自检，不需要任何文件
+python kb/build_kb.py ingest "D:\docs" --db kb.sqlite  # 建索引（增量）
+python kb/build_kb.py search "performance bond" -n 5   # 查
+python kb/build_kb.py search "履约保证金" -n 5            # 中文也走
+python kb/build_kb.py stats
+```
+
+输出形如：
+
+```
+[1] VOLUME 1-01.pdf  p.47  score=16.478
+    ...10 Performance Bond 10.1 Applicability of Performance Bonds...
+```
+
+设计取舍：这类文档术语固定、措辞规范，**关键词检索的准确率往往高于语义检索**，
+而且可解释（直接指到第几页）。真正的难点是「中文提问 vs 英文原文」，交给 agent
+在查询前做术语翻译即可，不需要 embedding 模型。
+
+细节见 [`kb/README.md`](kb/README.md)，流程说明见 [`.dsh/skills/local-kb/SKILL.md`](.dsh/skills/local-kb/SKILL.md)。
+
 ## 结构
 
 ```
@@ -70,6 +96,11 @@ hello/
   __init__.py      包入口，导出 greet
   __main__.py      命令行入口（python -m hello）
   core.py          核心函数 greet()
+kb/
+  build_kb.py      文档 → 本地全文检索知识库
+  README.md        用法与设计取舍
+.dsh/skills/local-kb/
+  SKILL.md         把建库流程固化成可复用的 skill
 tests/
   test_core.py     hello 的测试
   test_bilinote.py bilinote 的测试（字幕解析、切段、关键词、渲染）
@@ -81,4 +112,5 @@ examples/demo.srt  示例字幕
 
 ```bash
 python -m unittest discover -s tests -v
+python kb/build_kb.py selftest
 ```
